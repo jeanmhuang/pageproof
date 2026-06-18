@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PageProof - Browser QA Lab</title>
+    <style>
+      :root {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #17221d;
+        background: #eef1ed;
+        --ink: #17221d;
+        --muted: #667068;
+        --paper: #fbfcf8;
+        --line: #cfd6ce;
+        --green: #197451;
+        --coral: #d45b45;
+        --yellow: #f4c95d;
+        --blue: #376d9b;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; min-height: 100vh; }
+      button, textarea, select { font: inherit; }
+      button { cursor: pointer; }
+
+      .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+      .topbar {
+        min-height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 20px;
+        background: var(--ink);
+        color: #fff;
+        border-bottom: 4px solid var(--yellow);
+      }
+      .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+      .brand-mark {
+        width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+        border-radius: 7px; background: var(--yellow); color: var(--ink); font-weight: 950;
+      }
+      .brand h1 { margin: 0; font-size: 1.08rem; letter-spacing: 0; }
+      .brand p { margin: 2px 0 0; color: #bfc9c1; font-size: .77rem; }
+      .top-actions { display: flex; align-items: center; gap: 8px; }
+      .button {
+        min-height: 38px; border: 1px solid transparent; border-radius: 7px; padding: 8px 13px;
+        background: #fff; color: var(--ink); font-weight: 800;
+      }
+      .button:hover { border-color: var(--yellow); }
+      .button.primary { background: var(--green); color: #fff; }
+      .button.primary:hover { background: #125d40; }
+      .button.ghost { background: transparent; border-color: #4b5a51; color: #fff; }
+      .button:disabled { opacity: .45; cursor: not-allowed; }
+
+      .workspace {
+        min-height: 0; display: grid; grid-template-columns: minmax(330px, .92fr) minmax(420px, 1.35fr);
+        grid-template-rows: minmax(380px, 58vh) minmax(260px, auto); gap: 1px; background: var(--line);
+      }
+      .panel { min-width: 0; min-height: 0; background: var(--paper); }
+      .panel-head {
+        min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 8px 14px; border-bottom: 1px solid var(--line); background: #f6f8f3;
+      }
+      .panel-head h2 { margin: 0; font-size: .86rem; letter-spacing: 0; }
+      .eyebrow { color: var(--muted); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+      .editor-panel { display: grid; grid-template-rows: auto 1fr; }
+      .editor {
+        width: 100%; height: 100%; min-height: 0; resize: none; border: 0; outline: 0; padding: 16px;
+        background: #202822; color: #e9efe8; font: 13px/1.55 "Cascadia Code", Consolas, monospace; tab-size: 2;
+      }
+      .preview-panel { display: grid; grid-template-rows: auto 1fr; }
+      .viewport-controls { display: flex; gap: 4px; }
+      .viewport-button {
+        border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 6px; padding: 5px 9px;
+        font-size: .72rem; font-weight: 800;
+      }
+      .viewport-button.active { border-color: var(--blue); background: #eaf2f8; color: #234f73; }
+      .preview-stage { overflow: auto; display: grid; place-items: start center; padding: 16px; background: #dfe4de; }
+      .browser-shell {
+        width: 100%; min-width: 280px; height: 100%; min-height: 300px; overflow: hidden;
+        border: 1px solid #aeb7af; border-radius: 8px; background: #fff; box-shadow: 0 12px 28px rgba(28, 42, 33, .12);
+        transition: width .2s ease;
+      }
+      .browser-bar { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #eef1ed; border-bottom: 1px solid #d9ded8; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa59d; }
+      .address { margin-left: 5px; color: #718078; font: 10px "Cascadia Code", monospace; }
+      iframe { width: 100%; height: calc(100% - 32px); border: 0; background: #fff; }
+
+      .results-panel { grid-column: 1 / -1; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+      .score-rail { padding: 18px; border-right: 1px solid var(--line); background: #f4f7f2; }
+      .score-label { margin: 0; color: var(--muted); font-size: .73rem; font-weight: 850; text-transform: uppercase; }
+      .score-row { display: flex; align-items: baseline; gap: 5px; margin: 4px 0 12px; }
+      .score { font-size: 3.25rem; line-height: 1; font-weight: 950; }
+      .score-total { color: var(--muted); font-weight: 800; }
+      .meter { height: 9px; overflow: hidden; border-radius: 5px; background: #dbe1da; }
+      .meter span { display: block; height: 100%; width: 0; background: var(--green); transition: width .45s ease; }
+      .summary { margin: 14px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+      .severity-counts { display: grid; gap: 7px; margin-top: 18px; }
+      .severity-count { display: flex; justify-content: space-between; font-size: .78rem; }
+      .severity-count strong { font-variant-numeric: tabular-nums; }
+
+      .results-main { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+      .tabs { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); background: #fff; }
+      .tab { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 8px 11px; color: var(--muted); font-weight: 850; font-size: .78rem; }
+      .tab.active { border-bottom-color: var(--green); color: var(--ink); }
+      .tab-panel { min-height: 0; overflow: auto; padding: 12px; }
+      .finding-list { display: grid; gap: 8px; }
+      .finding {
+        display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 11px; align-items: start;
+        padding: 11px 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff;
+      }
+      .severity-bar { width: 9px; height: 34px; border-radius: 5px; background: var(--blue); }
+      .finding.high .severity-bar { background: var(--coral); }
+      .finding.medium .severity-bar { background: #d49a24; }
+      .finding-title { margin: 0; font-size: .84rem; }
+      .finding-detail { margin: 3px 0 0; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+      .finding-meta { color: var(--muted); font: 10px "Cascadia Code", monospace; white-space: nowrap; }
+      .empty { padding: 26px; text-align: center; color: var(--muted); }
+      .log { display: grid; gap: 0; max-width: 900px; }
+      .log-row { display: grid; grid-template-columns: 72px 16px 1fr; gap: 8px; min-height: 42px; font-size: .78rem; }
+      .log-time { color: var(--muted); font: 10px "Cascadia Code", monospace; padding-top: 3px; }
+      .log-node { position: relative; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; background: var(--green); }
+      .log-node::after { content: ""; position: absolute; top: 10px; left: 4px; width: 2px; height: 32px; background: #cfd8d0; }
+      .log-row:last-child .log-node::after { display: none; }
+      .log-text strong { display: block; }
+      .log-text span { color: var(--muted); }
+      .hidden { display: none !important; }
+      .toast { position: fixed; right: 18px; bottom: 18px; z-index: 20; padding: 10px 14px; border-radius: 7px; background: var(--ink); color: #fff; font-size: .8rem; font-weight: 750; box-shadow: 0 8px 22px rgba(0,0,0,.2); }
+
+      @media (max-width: 860px) {
+        .topbar { align-items: flex-start; }
+        .brand p { display: none; }
+        .workspace { grid-template-columns: 1fr; grid-template-rows: 390px 440px auto; }
+        .results-panel { grid-column: 1; grid-template-columns: 1fr; }
+        .score-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+        .severity-counts { grid-template-columns: repeat(3, 1fr); }
+      }
+      @media (max-width: 560px) {
+        .topbar { padding: 10px; flex-wrap: wrap; }
+        .top-actions { width: 100%; }
+        .top-actions .button { flex: 1; }
+        .workspace { grid-template-rows: 360px 390px auto; }
+        .panel-head { padding: 8px 10px; }
+        .finding { grid-template-columns: 8px minmax(0, 1fr); }
+        .finding-meta { grid-column: 2; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">PP</div>
+          <div><h1>PageProof</h1><p>Evidence-first browser QA, entirely on-device</p></div>
+        </div>
+        <div class="top-actions">
+          <button class="button ghost" id="reset" type="button">Load sample</button>
+          <button class="button primary" id="run" type="button">Run audit</button>
+          <button class="button" id="repair" type="button" disabled>Apply safe fixes</button>
+          <button class="button ghost" id="export" type="button" disabled>Export report</button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <section class="panel editor-panel" aria-label="Source editor">
+          <div class="panel-head"><div><span class="eyebrow">Input</span><h2>Page source</h2></div><span class="eyebrow" id="line-count">0 lines</span></div>
+          <textarea class="editor" id="source" spellcheck="false" aria-label="HTML source code"></textarea>
+        </section>
+
+        <section class="panel preview-panel" aria-label="Page preview">
+          <div class="panel-head">
+            <div><span class="eyebrow">Sandbox</span><h2>Rendered preview</h2></div>
+            <div class="viewport-controls" aria-label="Preview size">
+              <button class="viewport-button" data-width="390px" type="button">Mobile</button>
+              <button class="viewport-button" data-width="768px" type="button">Tablet</button>
+              <button class="viewport-button active" data-width="100%" type="button">Desktop</button>
+            </div>
+          </div>
+          <div class="preview-stage"><div class="browser-shell" id="browser-shell"><div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="address">preview.local</span></div><iframe id="preview" title="Audited page preview" sandbox="allow-same-origin"></iframe></div></div>
+        </section>
+
+        <section class="panel results-panel" aria-label="Audit results">
+          <aside class="score-rail">
+            <p class="score-label">Quality score</p>
+            <div class="score-row"><strong class="score" id="score">--</strong><span class="score-total">/ 100</span></div>
+            <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+            <p class="summary" id="summary">Run an audit to inspect the rendered page.</p>
+            <div class="severity-counts">
+              <div class="severity-count"><span>High</span><strong id="high-count">0</strong></div>
+              <div class="severity-count"><span>Medium</span><strong id="medium-count">0</strong></div>
+              <div class="severity-count"><span>Low</span><strong id="low-count">0</strong></div>
+            </div>
+          </aside>
+          <div class="results-main">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="findings" role="tab" type="button">Findings</button>
+              <button class="tab" data-tab="trace" role="tab" type="button">Agent trace</button>
+            </div>
+            <div class="tab-panel" id="findings-panel"><div class="empty">No audit results yet.</div></div>
+            <div class="tab-panel hidden" id="trace-panel"></div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <div class="toast hidden" id="toast" role="status"></div>
+
+    <script>
+      const sample = `<!doctype html>
+<html>
+  <head>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; color: #242824; background: #f1eee6; }
+      header { padding: 16px 7%; display: flex; justify-content: space-between; background: #214d3a; color: white; }
+      main { max-width: 980px; margin: 42px auto; padding: 0 22px; }
+      .layout { display: grid; grid-template-columns: 1fr 340px; gap: 42px; }
+      .product { min-height: 360px; display: grid; place-items: center; background: #dce8d5; font-size: 92px; }
+      label { display: block; margin: 18px 0 6px; font-weight: bold; }
+      input { width: 100%; padding: 12px; border: 1px solid #aaa; }
+      .pay { width: 100%; margin-top: 20px; padding: 13px; border: 0; background: #d66b4c; color: white; font-weight: bold; }
+      .tiny { color: #aaa; font-size: 11px; }
+      @media (max-width: 620px) { .layout { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header><strong>Field & Finch</strong><a href="#" style="color:white">Cart (1)</a></header>
+    <main>
+      <div class="layout">
+        <section><div class="product" role="img">&#127807;</div><h3>Wildflower Field Notes</h3><p>A linen-bound notebook for walks, sketches, and pressed leaves.</p></section>
+        <form><h1>Checkout</h1><input id="email" type="email" placeholder="Email address"><label for="card">Card number</label><input id="card" inputmode="numeric"><input id="card" placeholder="ZIP code"><button class="pay"></button><p class="tiny">By continuing you agree to our <a href="" target="_blank">terms</a>.</p></form>
+      </div>
+    </main>
+  </body>
+</html>`;
+
+      const sourceEl = document.querySelector("#source");
+      const previewEl = document.querySelector("#preview");
+      const shellEl = document.querySelector("#browser-shell");
+      const findingsPanel = document.querySelector("#findings-panel");
+      const tracePanel = document.querySelector("#trace-panel");
+      const repairButton = document.querySelector("#repair");
+      const exportButton = document.querySelector("#export");
+      let report = null;
+      let toastTimer;
+
+      const checks = [
+        { id: "lang", severity: "medium", title: "Document language is missing", detail: "Add a lang attribute so assistive technology uses the correct pronunciation.", test: (doc) => !doc.documentElement.getAttribute("lang") },
+        { id: "title", severity: "medium", title: "Page title is missing", detail: "A descriptive title identifies the page in tabs, history, and search results.", test: (doc) => !doc.querySelector("title")?.textContent.trim() },
+        { id: "viewport", severity: "high", title: "Mobile viewport is not configured", detail: "Without a viewport meta tag, mobile browsers may render the page at a desktop width.", test: (doc) => !doc.querySelector('meta[name="viewport"]') },
+        { id: "h1", severity: "medium", title: "Page needs one primary heading", detail: "Use one clear H1 to establish the page topic.", test: (doc) => doc.querySelectorAll("h1").length !== 1, count: (doc) => doc.querySelectorAll("h1").length },
+        { id: "heading-order", severity: "medium", title: "Heading levels are skipped", detail: "Heading levels should descend one level at a time.", test: hasSkippedHeading },
+        { id: "image-alt", severity: "high", title: "Images need text alternatives", detail: "Every meaningful image needs alt text; decorative images should use an empty alt.", selector: "img:not([alt])", test: (doc) => doc.querySelectorAll("img:not([alt])").length, count: (doc) => doc.querySelectorAll("img:not([alt])").length },
+        { id: "role-image", severity: "high", title: "Custom images need accessible names", detail: "Elements with role=img require aria-label or aria-labelledby.", selector: '[role="img"]:not([aria-label]):not([aria-labelledby])', test: (doc) => doc.querySelectorAll('[role="img"]:not([aria-label]):not([aria-labelledby])').length, count: (doc) => doc.querySelectorAll('[role="img"]:not([aria-label]):not([aria-labelledby])').length },
+        { id: "button-name", severity: "high", title: "Buttons need accessible names", detail: "An unnamed button cannot be understood by screen-reader users.", test: (doc) => [...doc.querySelectorAll("button")].filter((el) => !accessibleName(el)).length, count: (doc) => [...doc.querySelectorAll("button")].filter((el) => !accessibleName(el)).length },
+        { id: "input-name", severity: "high", title: "Form fields need labels", detail: "Associate each input with a label or an accessible name.", test: (doc) => unlabeledInputs(doc).length, count: (doc) => unlabeledInputs(doc).length },
+        { id: "duplicate-id", severity: "high", title: "IDs must be unique", detail: "Duplicate IDs break labels, anchors, and scripted interactions.", test: (doc) => duplicateIds(doc).length, count: (doc) => duplicateIds(doc).length },
+        { id: "empty-link", severity: "medium", title: "Links need valid destinations", detail: "Empty and placeholder links create dead ends for keyboard and pointer users.", test: (doc) => [...doc.querySelectorAll("a")].filter((a) => !a.getAttribute("href") || a.getAttribute("href") === "#").length, count: (doc) => [...doc.querySelectorAll("a")].filter((a) => !a.getAttribute("href") || a.getAttribute("href") === "#").length },
+        { id: "noopener", severity: "low", title: "New tabs should be isolated", detail: "Add rel=noopener to links that open a new tab.", selector: 'a[target="_blank"]:not([rel~="noopener"])', test: (doc) => doc.querySelectorAll('a[target="_blank"]:not([rel~="noopener"])').length, count: (doc) => doc.querySelectorAll('a[target="_blank"]:not([rel~="noopener"])').length }
+      ];
+
+      function accessibleName(element) { return element.textContent.trim() || element.getAttribute("aria-label") || element.getAttribute("title"); }
+      function unlabeledInputs(doc) { return [...doc.querySelectorAll("input, select, textarea")].filter((el) => !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby") && !(el.id && doc.querySelector(`label[for="${CSS.escape(el.id)}"]`)) && !el.closest("label")); }
+      function duplicateIds(doc) { const ids = [...doc.querySelectorAll("[id]")].map((el) => el.id); return [...new Set(ids.filter((id, index) => id && ids.indexOf(id) !== index))]; }
+      function hasSkippedHeading(doc) { let previous = 0; return [...doc.querySelectorAll("h1,h2,h3,h4,h5,h6")].some((heading) => { const level = Number(heading.tagName[1]); const skipped = (!previous && level > 1) || (previous && level > previous + 1); previous = level; return skipped; }); }
+
+      function renderPreview(html = sourceEl.value) {
+        return new Promise((resolve) => {
+          previewEl.onload = () => resolve(previewEl.contentDocument);
+          previewEl.srcdoc = html;
+        });
+      }
+
+      async function runAudit() {
+        const startedAt = performance.now();
+        setBusy(true);
+        const doc = await renderPreview();
+        const findings = checks.filter((check) => Boolean(check.test(doc))).map((check) => ({ ...check, count: check.count ? check.count(doc) : 1 }));
+        const weights = { high: 13, medium: 7, low: 3 };
+        const score = Math.max(0, 100 - findings.reduce((total, finding) => total + weights[finding.severity] * Math.min(finding.count, 3), 0));
+        report = {
+          generatedAt: new Date().toISOString(), score,
+          summary: { high: findings.filter((f) => f.severity === "high").length, medium: findings.filter((f) => f.severity === "medium").length, low: findings.filter((f) => f.severity === "low").length },
+          findings: findings.map(({ id, severity, title, detail, count }) => ({ id, severity, title, detail, count })),
+          trace: [
+            { label: "Sandbox ready", detail: "Rendered source with scripts disabled" },
+            { label: "DOM indexed", detail: `${doc.querySelectorAll("*").length} elements inspected` },
+            { label: "Rules evaluated", detail: `${checks.length} deterministic checks completed` },
+            { label: "Evidence assembled", detail: `${findings.length} findings prioritized in ${Math.round(performance.now() - startedAt)} ms` }
+          ]
+        };
+        renderReport(findings);
+        localStorage.setItem("pageproof-source", sourceEl.value);
+        setBusy(false);
+      }
+
+      function renderReport(findings) {
+        document.querySelector("#score").textContent = report.score;
+        document.querySelector("#meter").style.width = `${report.score}%`;
+        document.querySelector("#meter").style.background = report.score >= 80 ? "var(--green)" : report.score >= 55 ? "#d49a24" : "var(--coral)";
+        document.querySelector("#summary").textContent = findings.length ? `${findings.length} issues found. Safe repairs are available for common markup problems.` : "No issues found by the current rule set.";
+        ["high", "medium", "low"].forEach((level) => document.querySelector(`#${level}-count`).textContent = report.summary[level]);
+        findingsPanel.innerHTML = findings.length ? `<div class="finding-list">${findings.map((finding) => `<article class="finding ${finding.severity}"><span class="severity-bar" aria-hidden="true"></span><div><h3 class="finding-title">${escapeHtml(finding.title)}</h3><p class="finding-detail">${escapeHtml(finding.detail)}</p></div><span class="finding-meta">${finding.severity.toUpperCase()}${finding.count > 1 ? ` x${finding.count}` : ""}</span></article>`).join("")}</div>` : '<div class="empty">The page passed every available check.</div>';
+        tracePanel.innerHTML = `<div class="log">${report.trace.map((entry, index) => `<div class="log-row"><span class="log-time">+${String(index * 42).padStart(3, "0")} ms</span><span class="log-node"></span><div class="log-text"><strong>${entry.label}</strong><span>${entry.detail}</span></div></div>`).join("")}</div>`;
+        repairButton.disabled = !findings.length;
+        exportButton.disabled = false;
+      }
+
+      async function applyRepairs() {
+        const doc = await renderPreview();
+        doc.documentElement.lang ||= "en";
+        if (!doc.querySelector("title")) { const title = doc.createElement("title"); title.textContent = "Untitled page"; doc.head.append(title); }
+        if (!doc.querySelector('meta[name="viewport"]')) { const meta = doc.createElement("meta"); meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1.0"; doc.head.prepend(meta); }
+        doc.querySelectorAll("img:not([alt])").forEach((img) => img.alt = "");
+        doc.querySelectorAll('[role="img"]:not([aria-label]):not([aria-labelledby])').forEach((el) => el.setAttribute("aria-label", "Illustration"));
+        [...doc.querySelectorAll("button")].filter((el) => !accessibleName(el)).forEach((el) => el.setAttribute("aria-label", "Continue"));
+        duplicateIds(doc).forEach((id) => [...doc.querySelectorAll(`[id="${CSS.escape(id)}"]`)].slice(1).forEach((el, index) => el.id = `${id}-${index + 2}`));
+        unlabeledInputs(doc).forEach((el) => el.setAttribute("aria-label", el.placeholder || el.name || el.type || "Form field"));
+        doc.querySelectorAll('a[target="_blank"]').forEach((link) => { const rel = new Set((link.rel || "").split(/\s+/).filter(Boolean)); rel.add("noopener"); link.rel = [...rel].join(" "); });
+        sourceEl.value = `<!doctype html>\n${doc.documentElement.outerHTML}`;
+        updateLineCount();
+        showToast("Safe fixes applied. Re-running audit.");
+        await runAudit();
+      }
+
+      function exportReport() {
+        const blob = new Blob([JSON.stringify({ project: "PageProof", ...report }, null, 2)], { type: "application/json" });
+        const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "pageproof-report.json"; link.click(); URL.revokeObjectURL(link.href);
+      }
+
+      function setBusy(busy) { document.querySelector("#run").disabled = busy; document.querySelector("#run").textContent = busy ? "Auditing..." : "Run audit"; }
+      function updateLineCount() { document.querySelector("#line-count").textContent = `${sourceEl.value.split("\n").length} lines`; }
+      function escapeHtml(value) { const div = document.createElement("div"); div.textContent = value; return div.innerHTML; }
+      function showToast(message) { const toast = document.querySelector("#toast"); toast.textContent = message; toast.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.add("hidden"), 2400); }
+      function loadSample() { sourceEl.value = sample; updateLineCount(); renderPreview(); report = null; repairButton.disabled = true; exportButton.disabled = true; showToast("Broken checkout sample loaded."); }
+
+      document.querySelector("#run").addEventListener("click", runAudit);
+      document.querySelector("#repair").addEventListener("click", applyRepairs);
+      document.querySelector("#export").addEventListener("click", exportReport);
+      document.querySelector("#reset").addEventListener("click", loadSample);
+      sourceEl.addEventListener("input", () => { updateLineCount(); renderPreview(); });
+      document.querySelectorAll(".viewport-button").forEach((button) => button.addEventListener("click", () => { document.querySelectorAll(".viewport-button").forEach((item) => item.classList.remove("active")); button.classList.add("active"); shellEl.style.width = button.dataset.width; }));
+      document.querySelectorAll(".tab").forEach((button) => button.addEventListener("click", () => { document.querySelectorAll(".tab").forEach((item) => item.classList.remove("active")); button.classList.add("active"); findingsPanel.classList.toggle("hidden", button.dataset.tab !== "findings"); tracePanel.classList.toggle("hidden", button.dataset.tab !== "trace"); }));
+
+      sourceEl.value = localStorage.getItem("pageproof-source") || sample;
+      updateLineCount();
+      renderPreview().then(runAudit);
+    </script>
+  </body>
+</html>
